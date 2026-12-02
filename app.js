@@ -16,7 +16,34 @@ function home() { const L = P(), cats = [...new Set(L.map(p => p.cat))];
   app.innerHTML = `<div class="hero"><div class="wrap"><span class="eyebrow">Premium Living. A New Beginning.</span><h1>Exceptional Finds. A New Beginning.</h1><p>A thoughtfully curated collection of premium home appliances, technology and everyday essentials, available for a new home.</p><div class="stat"><div><b>${L.length}</b>product listings</div><div><b>${L.reduce((a, p) => a + (p.units || 1), 0)}</b>physical units</div></div><a class="btn" href="#catalogue">Explore the collection</a> <a class="btn alt" href="#how">How it works</a></div></div>
 <section><div class="wrap"><h2>Featured</h2><div class="grid">${L.filter(p => p.feat).map(card).join("") || "<p>Browse the full collection to see everything on offer.</p>"}</div></div></section>
 <section style="background:var(--beige)"><div class="wrap"><h2>Categories</h2><div class="grid">${cats.map(c => `<a class="card" href="#catalogue" data-cat="${e(c)}"><div class="cb"><b style="font-weight:400">${e(c)}</b><span class="note">${L.filter(p => p.cat == c).length} listing(s)</span></div></a>`).join("")}</div></div></section>
-<section><div class="wrap"><h2>Why this sale</h2><ul><li>The owner is relocating; items are offered in good order.</li><li>Original invoices available. Inspection and collection in New Delhi.</li><li>Place a bid on any item; the seller confirms the final price and arranges payment and collection directly.</li></ul></div></section>`;
+<section class="story">
+  <div class="wrap">
+    <span class="eyebrow">A PERSONAL NOTE</span>
+    <h2>A Home, A Chapter, A New Beginning.</h2>
+
+    <p>242 was our first government-allotted home together after getting married in 2024. It was where we set up our household and chose the appliances, electronics and everyday essentials that made it feel like home.</p>
+
+    <p>With my retirement from the Indian Navy and our move overseas for a new professional chapter, we are now finding new homes for many of these belongings.</p>
+
+    <p>Most of the household was purchased while setting up 242 in 2024; individual purchase dates are listed on the relevant product pages. We have taken care to maintain our belongings and are offering them in very good condition.</p>
+
+    <p>Original invoices are available for applicable items. You are welcome to arrange an inspection in New Delhi before making a decision.</p>
+
+    <p>We hope these pieces will be useful and well-loved in their next home.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>A Thoughtful Purchase</h2>
+    <ul>
+      <li>Carefully maintained household items with individual purchase details.</li>
+      <li>Original invoices available where applicable.</li>
+      <li>Inspection and collection in New Delhi by appointment.</li>
+      <li>Place a bid; the seller confirms the final price and arranges payment and collection directly.</li>
+    </ul>
+  </div>
+</section>`;
   document.querySelectorAll("[data-cat]").forEach(a => a.onclick = () => window.CAT = a.dataset.cat); }
 function catalogue() { const L = P(), u = k => [...new Set(L.map(p => p[k]))].filter(Boolean).sort(), o = a => a.map(x => `<option>${e(x)}</option>`).join("");
   app.innerHTML = `<section><div class="wrap"><h2>The Collection</h2><div class="filters"><input id="q" type="search" placeholder="Search products" aria-label="Search"><select id="fc"><option value="">All categories</option>${o(u("cat"))}</select><select id="fb"><option value="">All brands</option>${o(u("brand"))}</select><select id="ft"><option value="">All types</option>${o(u("type"))}</select><select id="fp"><option value="">Any price</option><option value="2000">Under ₹2,000</option><option value="15000">Under ₹15,000</option><option value="999999">₹15,000+</option></select><select id="fs"><option value="">All items</option><option>Available</option><option>Reserved</option><option>Sold</option></select><select id="so"><option value="f">Featured</option><option value="l">Price: low to high</option><option value="h">Price: high to low</option><option value="r">Recently added</option></select></div><div id="gr" class="grid"></div></div></section>`;
@@ -31,7 +58,7 @@ function product(id) { const p = P().find(x => x.id == id); if (!p) return home(
 <div class="scroll"><table><tr><td>Original purchase price</td><td>${inr(p.buy)}${p.units > 1 ? " (" + p.units + " units)" : ""}${p.est ? " (estimated)" : ""}</td></tr>${p.now ? `<tr><td>Current new price</td><td>${inr(p.now)} <span class="note">${p.nowNote ? "— " + e(p.nowNote) : ""}</span></td></tr>` : ""}<tr><td>Asking price</td><td>${inr(p.ask)}</td></tr>${s ? `<tr><td>Below new</td><td class="save">${inr(s)}</td></tr>` : ""}</table></div>
 ${open ? `<h3 style="margin-top:20px">Place your bid</h3><form id="f"><label>Your name<input name="name" required maxlength="80" autocomplete="name"></label><label>Phone number<input name="phone" type="tel" required minlength="8" maxlength="20" autocomplete="tel"></label><label>Email (optional)<input name="email" type="email" maxlength="120" autocomplete="email"></label><label>Your bid (₹)<input name="amount" type="number" min="1" max="9999999" required placeholder="Asking price: ${p.ask}"></label><label>Message (optional)<textarea name="message" rows="3" maxlength="500"></textarea></label><p><button class="btn" type="submit">Submit bid</button></p><p class="note">Bids are offers only. The seller will contact you to confirm, arrange inspection and agree payment directly.</p></form><div id="of"></div>` : `<div class="flag">This item is no longer available.</div>`}</div></div>
 <h3 style="margin-top:36px">Specifications</h3><div class="scroll"><table>${specList(p).map(r => `<tr><td>${e(r[0])}</td><td>${e(r[1])}</td></tr>`).join("") || "<tr><td>Details</td><td>To be confirmed</td></tr>"}</table></div>
-<h3 style="margin-top:28px">Details</h3><div class="scroll"><table><tr><td>Condition</td><td>Seller reports good upkeep, no scratches or known maintenance issues</td></tr><tr><td>Purchase date</td><td>${e(p.date)}</td></tr><tr><td>Warranty</td><td>${e(p.warr)}</td></tr><tr><td>Accessories &amp; packaging</td><td>${e(p.box)}</td></tr><tr><td>Reason for sale</td><td>Seller is relocating</td></tr><tr><td>Location</td><td>New Delhi, India</td></tr><tr><td>Inspection &amp; collection</td><td>By appointment, arranged directly with the seller</td></tr></table></div></div></section>`;
+<h3 style="margin-top:28px">Details</h3><div class="scroll"><table><tr><td>Condition</td><td>Seller reports good upkeep, no scratches or known maintenance issues</td></tr><tr><td>Purchase date</td><td>${e(p.date)}</td></tr><tr><td>Warranty</td><td>${e(p.warr)}</td></tr><tr><td>Accessories &amp; packaging</td><td>${e(p.box)}</td></tr><tr><td>Reason for sale</td><td>Overseas relocation following retirement from the Indian Navy, as we begin a new professional chapter.</td></tr><tr><td>Location</td><td>New Delhi, India</td></tr><tr><td>Inspection &amp; collection</td><td>By appointment, arranged directly with the seller</td></tr></table></div></div></section>`;
   if (configured && p.hasImgs) getDoc(doc(db, "productImages", p.id)).then(sn => { const im = sn.data()?.imgs || []; if (!im.length || !$("#gm")) return; const show = i => $("#gm").innerHTML = `<img src="${im[i]}" alt="${e(p.name)}">`; show(0);
     if (im.length > 1) { $("#gt").innerHTML = im.map((x, i) => `<img src="${x}" data-i="${i}" alt="Photo ${i + 1}" style="width:64px;height:64px;object-fit:cover;cursor:pointer;border:1px solid var(--line)">`).join(""); $("#gt").onclick = ev => { if (ev.target.dataset.i) show(+ev.target.dataset.i); }; } }).catch(() => {});
   const f = $("#f"); if (f) f.onsubmit = async ev => { ev.preventDefault(); const d = Object.fromEntries(new FormData(f)), b = f.querySelector("button");
