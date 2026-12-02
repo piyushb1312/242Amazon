@@ -7,4 +7,4 @@ const app = configured ? initializeApp(firebaseConfig) : null;
 export const db = app ? initializeFirestore(app, { experimentalAutoDetectLongPolling: true }) : null;
 export const auth = app ? getAuth(app) : null;
 export const inr = n => "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
-export const img = p => `<img src="images/${p.id}.jpg" alt="${p.name}" loading="lazy" onerror="this.parentNode.innerHTML='<span>${p.brand[0]}</span>Photo coming soon'">`;
+export const img = p => `<img src="images/${p.id}.jpg" alt="${p.name}" loading="lazy" onerror="var e=this.dataset.e||'jpg',n={jpg:'jpeg',jpeg:'png',png:'webp'}[e];if(n){this.dataset.e=n;this.src='images/${p.id}.'+n}else{this.parentNode.innerHTML='<span>${p.brand[0]}</span>Photo coming soon'}">`;
