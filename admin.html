@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Admin – THE HOME EDIT</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="wrap"><span class="logo">THE HOME EDIT · ADMIN</span><nav><a href="index.html">View shop</a> <a href="#" id="out" hidden>Sign out</a></nav></div></header>
+<main class="wrap" id="app" style="padding-top:30px;padding-bottom:40px"></main>
+<script type="module">
+import { PRODUCTS } from "./products.js";
+import { db, auth, configured, inr } from "./firebase.js";
+import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { collection, onSnapshot, query, orderBy, doc, setDoc, updateDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const $ = s => document.querySelector(s), app = $("#app"), OV = {}; let BIDS = [], unsub = [];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const P = () => PRODUCTS.map(p => ({ ...p, ask: OV[p.id]?.ask ?? p.ask, status: OV[p.id]?.status ?? "Available" }));
+function login(msg = "") { app.innerHTML = `<h2>Admin sign in</h2><form id="lf" style="max-width:340px"><label>Email<input name="e" type="email" required autocomplete="username"></label><label>Password<input name="p" type="password" required autocomplete="current-password"></label><p><button class="btn" type="submit">Sign in</button></p><p class="note">${esc(msg)}</p></form>`;
+  $("#lf").onsubmit = async e => { e.preventDefault(); const d = new FormData(e.target); try { await signInWithEmailAndPassword(auth, d.get("e"), d.get("p")); } catch { login("Sign-in failed. Check your email and password."); } }; }
+if (!configured) app.innerHTML = `<div class="flag">Firebase is not configured yet. Edit config.js (see README).</div>`;
+else { $("#out").onclick = e => { e.preventDefault(); signOut(auth); };
+  onAuthStateChanged(auth, u => { unsub.forEach(f => f()); unsub = []; $("#out").hidden = !u; if (!u) return login();
+    unsub.push(onSnapshot(collection(db, "products"), s => { s.forEach(d => OV[d.id] = d.data()); draw(); }, () => draw()));
+    unsub.push(onSnapshot(query(collection(db, "bids"), orderBy("createdAt", "desc")), s => { BIDS = s.docs.map(d => ({ id: d.id, ...d.data() })); draw(); }, () => app.innerHTML = `<div class="flag">Signed in, but this account is not allowed to read bids. Check the admin UID in firestore.rules.</div>`)); }); }
+function draw() { if (document.activeElement?.matches?.("input")) return; const L = P(), by = id => BIDS.filter(b => b.pid == id), sold = BIDS.filter(b => b.status == "Accepted");
+  app.innerHTML = `<div class="stat"><div><b>${L.length}</b>listings</div><div><b>${BIDS.length}</b>bids</div><div><b>${BIDS.filter(b => b.status == "New").length}</b>new bids</div><div><b>${L.filter(p => p.status == "Reserved").length}</b>reserved</div><div><b>${L.filter(p => p.status == "Sold").length}</b>sold</div><div><b>${inr(sold.reduce((a, b) => a + b.amount, 0))}</b>sold value</div></div>
+<h3>Products</h3><div class="scroll"><table><tr><th>Product</th><th>Asking ₹</th><th>Status</th><th>Bids</th><th>Highest</th></tr>${L.map(p => { const b = by(p.id), top = b.reduce((m, x) => Math.max(m, x.amount), 0); return `<tr><td>${p.id} · ${esc(p.name)}</td><td><input type="number" value="${p.ask}" style="width:110px" data-ask="${p.id}" aria-label="Asking price ${p.id}"></td><td><select data-st="${p.id}">${["Available", "Reserved", "Sold"].map(s => `<option ${p.status == s ? "selected" : ""}>${s}</option>`).join("")}</select></td><td>${b.length}</td><td>${top ? inr(top) : "—"}</td></tr>`; }).join("")}</table></div>
+<h3 style="margin-top:30px">Bids (newest first)</h3>${BIDS.length ? `<div class="scroll"><table><tr><th>When</th><th>Product</th><th>Bidder</th><th>Bid</th><th>Status</th><th>Actions</th></tr>${BIDS.map(b => { const p = L.find(x => x.id == b.pid); return `<tr><td>${b.createdAt?.toDate ? b.createdAt.toDate().toLocaleString("en-IN") : ""}</td><td>${b.pid} · ${esc(p?.name)}<br><span class="note">Asking ${p ? inr(p.ask) : ""}</span></td><td>${esc(b.name)}<br>${esc(b.phone)}<br>${esc(b.email)}<br><span class="note">${esc(b.message)}</span></td><td>${inr(b.amount)}</td><td>${esc(b.status)}</td><td><button class="btn alt" style="padding:6px 10px" data-a="sell" data-id="${b.id}">Sell</button> <button class="btn alt" style="padding:6px 10px" data-a="res" data-id="${b.id}">Reserve</button> <button class="btn alt" style="padding:6px 10px" data-a="rej" data-id="${b.id}">Reject</button></td></tr>`; }).join("")}</table></div>` : "<p>No bids yet.</p>"}`;
+  document.querySelectorAll("[data-ask]").forEach(i => i.onchange = () => setDoc(doc(db, "products", i.dataset.ask), { ask: Number(i.value), status: OV[i.dataset.ask]?.status ?? "Available" }, { merge: true }));
+  document.querySelectorAll("[data-st]").forEach(s => s.onchange = () => setDoc(doc(db, "products", s.dataset.st), { status: s.value, ask: P().find(p => p.id == s.dataset.st).ask }, { merge: true }));
+  document.querySelectorAll("[data-a]").forEach(btn => btn.onclick = async () => { const b = BIDS.find(x => x.id == btn.dataset.id), a = btn.dataset.a, p = P().find(x => x.id == b.pid);
+    if (a == "rej") return updateDoc(doc(db, "bids", b.id), { status: "Rejected" });
+    if (!confirm(`${a == "sell" ? "Mark SOLD to" : "Reserve for"} ${b.name} at ${inr(b.amount)}?`)) return;
+    const w = writeBatch(db); w.update(doc(db, "bids", b.id), { status: a == "sell" ? "Accepted" : "Reserved" });
+    w.set(doc(db, "products", b.pid), { status: a == "sell" ? "Sold" : "Reserved", ask: p.ask }, { merge: true }); await w.commit(); }); }
+</script></body></html>
