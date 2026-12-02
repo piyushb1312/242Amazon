@@ -9,9 +9,14 @@
 6. **Project settings (gear icon) > Your apps > Web (</>)** > register an app. Copy the config values into `config.js`.
 
 ## 2. Photos
-Put one photo per product in `images/`, named by product ID: `P001.jpg`, `P008.jpg`, `P023.jpg` ... Missing photos show a neutral "Photo coming soon" tile.
+Put product photographs in a lowercase `images/` folder at the repository root. Name each image with its product ID, for example `P001.jpeg`, `P008.jpg`, `P023.png`. The site tries `.jpeg`, `.jpg`, `.png`, then `.webp` for each product ID. GitHub Pages paths are case-sensitive: use exactly `images/P001.jpeg`, not `Images/P001.jpeg` or `images/p001.jpeg`. Missing photos show a neutral "Photo coming soon" tile.
 
-## 3. GitHub Pages
+## 3. Website story and product information
+- The homepage explains that 242 was the owners’ first government-allotted home together after their marriage in 2024, and that the sale is due to overseas relocation following Indian Navy retirement.
+- Most household purchases were made while setting up the home in 2024; individual product purchase dates remain visible and should be checked against invoices. Do not change individual dates to 2024 unless verified.
+- Product condition is described as seller-reported; buyers are encouraged to inspect each item.
+
+## 4. GitHub Pages
 1. Create a new public GitHub repository and upload every file in this folder (keep `images/` as a folder).
 2. **Settings > Pages > Deploy from a branch > main / (root)**. Your site appears at `https://<your-username>.github.io/<repo-name>/`.
 3. Admin page: the same address plus `/admin.html` (not linked from the shop). Sign in with the account from step 1.
