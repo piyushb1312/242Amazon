@@ -2,10 +2,15 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Replace with your own admin account's UID (Firebase console > Authentication > Users).
-    function isAdmin() { return request.auth != null && request.auth.uid == 'wJwsyrtSnsR00vofyrIGpmKS9hD2'; }
+    function isAdmin() { return request.auth != null && request.auth.uid == 'PASTE_ADMIN_UID_HERE'; }
 
     // Everyone can see product status/price overrides; only the admin can change them.
     match /products/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // Product photos (stored as compressed images). Public read, admin write.
+    match /productImages/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
