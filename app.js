@@ -4,13 +4,27 @@ import { collection, onSnapshot, addDoc, getDoc, doc, serverTimestamp } from "ht
 const $ = s => document.querySelector(s), app = $("#app");
 const e = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let DB = null;
+let DB_READY = !configured;
+let DB_ERROR = null;
 const norm = p => ({ status: "Available", units: 1, hidden: false, ...p, specs: Array.isArray(p.specs) ? p.specs.map(r => r.join(" | ")).join("\n") : (p.specs || "") });
-const P = () => (DB && DB.length ? DB : PRODUCTS).map(norm).filter(p => !p.hidden);
+const P = () => (configured ? (DB || []) : PRODUCTS).map(norm).filter(p => !p.hidden);
 const specList = p => p.specs.split("\n").map(l => l.split("|").map(x => x.trim())).filter(r => r[0]).map(r => [r[0], r.slice(1).join(" | ")]);
 const pic = p => p.thumb ? `<img src="${p.thumb}" alt="${e(p.name)}">` : `<img src="images/${p.id}.jpg" alt="${e(p.name)}" loading="lazy" onerror="var x=this.dataset.e||'jpg',n={jpg:'jpeg',jpeg:'png',png:'webp'}[x];if(n){this.dataset.e=n;this.src='images/${p.id}.'+n}else{this.parentNode.innerHTML='<span>${e(p.brand)[0]}</span>Photo coming soon'}">`;
 const save = p => p.now ? Math.max(0, p.now - p.ask) : null;
-if (!configured) $("#bn").innerHTML = `<div class="banner">Preview mode: bidding is not connected yet (see README).</div>`;
-else onSnapshot(collection(db, "products"), s => { DB = s.docs.map(d => ({ id: d.id, ...d.data() })); if (!document.activeElement?.closest?.("form")) route(); }, () => {});
+if (!configured) {
+  $("#bn").innerHTML = `<div class="banner">Preview mode: bidding is not connected yet (see README).</div>`;
+} else {
+  onSnapshot(collection(db, "products"), s => {
+    DB = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    DB_READY = true;
+    DB_ERROR = null;
+    if (!document.activeElement?.closest?.("form")) route();
+  }, err => {
+    DB_READY = true;
+    DB_ERROR = err;
+    route();
+  });
+}
 function card(p) { const s = save(p); return `<a class="card" href="#p-${p.id}" style="${p.status == "Sold" ? "opacity:.6" : ""}"><div class="ph">${pic(p)}</div><div class="cb"><span class="brand">${e(p.brand)}</span><b style="font-weight:400">${e(p.name)}</b><span class="note">${e(p.model)}</span><span class="price">${inr(p.ask)}</span><span class="old">Original price ${inr(p.buy)}</span>${s ? `<span class="save">${inr(s)} below new</span>` : ""}<span><span class="tag">${p.status}</span></span></div></a>`; }
 function home() { const L = P(), cats = [...new Set(L.map(p => p.cat))];
   app.innerHTML = `<div class="hero"><div class="wrap"><span class="eyebrow">Premium Living. A New Beginning.</span><h1>Exceptional Finds. A New Beginning.</h1><p>A thoughtfully curated collection from 242, our first home together. As we move overseas following retirement from the Indian Navy, we invite you to discover pieces ready to become part of another home.</p><div class="stat"><div><b>${L.length}</b>product listings</div><div><b>${L.reduce((a, p) => a + (p.units || 1), 0)}</b>physical units</div></div><a class="btn" href="#catalogue">Explore the collection</a> <a class="btn alt" href="#how">How it works</a></div></div>
@@ -67,5 +81,20 @@ ${open ? `<h3 style="margin-top:20px">Place your bid</h3><form id="f"><label>You
       f.remove(); $("#of").innerHTML = `<div class="ok"><b>Thank you, ${e(d.name.trim())}.</b> Your bid of ${inr(d.amount)} has been sent to the seller, who will contact you.</div>`; }
     catch (err) { b.disabled = false; $("#of").innerHTML = `<div class="ok">Sorry, your bid could not be sent. Please try again.</div>`; } }; }
 function how() { app.innerHTML = `<section><div class="wrap"><h2>How it works</h2><ol class="steps"><li>Browse the collection.</li><li>Select a product.</li><li>Place your bid with your name and contact number.</li><li>The seller contacts you; arrange a physical inspection.</li><li>Confirm the final price.</li><li>Complete payment directly with the seller.</li><li>Arrange collection in New Delhi.</li></ol><div class="flag">Payment and collection are agreed directly with the seller. This site does not process payments.</div></div></section>`; }
-function route() { const h = location.hash.slice(1) || "home"; if (h == "home") home(); else if (h == "catalogue") catalogue(); else if (h == "how") how(); else if (h.startsWith("p-")) product(h.slice(2)); else home(); }
+function route() {
+  if (configured && !DB_READY) {
+    app.innerHTML = `<section><div class="wrap"><h2>THE HOME EDIT</h2><p>Loading the collection...</p></div></section>`;
+    return;
+  }
+  if (DB_ERROR) {
+    app.innerHTML = `<section><div class="wrap"><h2>Unable to load the collection</h2><p>Please refresh the page or try again shortly.</p></div></section>`;
+    return;
+  }
+  const h = location.hash.slice(1) || "home";
+  if (h == "home") home();
+  else if (h == "catalogue") catalogue();
+  else if (h == "how") how();
+  else if (h.startsWith("p-")) product(h.slice(2));
+  else home();
+}
 addEventListener("hashchange", () => { scrollTo(0, 0); route(); }); route();
