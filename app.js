@@ -49,13 +49,10 @@ function home() { const L = P(), cats = [...new Set(L.map(p => p.cat))];
 
 <section>
   <div class="wrap">
-    <h2>A Thoughtful Purchase</h2>
-    <ul>
-      <li>Carefully maintained household items with individual purchase details.</li>
-      <li>Original invoices available where applicable.</li>
-      <li>Inspection and collection in New Delhi by appointment.</li>
-      <li>Place a bid; the seller confirms the final price and arranges payment and collection directly.</li>
-    </ul>
+    <h2>Pricing & Viewing</h2>
+    <p>The asking price for each item is set by the owner. However, we welcome reasonable offers. Simply enter the price you are willing to pay in the Place a Bid section on the product page. You are welcome to offer a price below the asking price.</p>
+    <p>To arrange a viewing, inspection or collection appointment, please contact the owner at <a href="tel:8449182126">8449182126</a>.</p>
+    <p class="note">All offers are subject to the owner's review and confirmation. Submitting a bid does not constitute a confirmed sale.</p>
   </div>
 </section>`;
   document.querySelectorAll("[data-cat]").forEach(a => a.onclick = () => window.CAT = a.dataset.cat); }
@@ -70,17 +67,32 @@ function catalogue() { const L = P(), u = k => [...new Set(L.map(p => p[k]))].fi
 function product(id) { const p = P().find(x => x.id == id); if (!p) return home(); const s = save(p), open = p.status == "Available" || p.status == "Reserved";
   app.innerHTML = `<section><div class="wrap"><a href="#catalogue" class="note">← Back to collection</a><div class="cols" style="margin-top:16px"><div><div class="ph" id="gm" style="aspect-ratio:1/1">${pic(p)}</div><div id="gt" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"></div><p class="note">Images are reference or seller photographs; actual item photographs will be added before final purchase.</p></div><div><span class="brand">${e(p.brand)} · ${e(p.model)}</span><h1 style="font-size:32px">${e(p.name)}</h1><div class="price" style="font-size:30px">${inr(p.ask)}</div><span class="tag">${p.status}</span>
 <div class="scroll"><table><tr><td>Original purchase price</td><td>${inr(p.buy)}${p.units > 1 ? " (" + p.units + " units)" : ""}${p.est ? " (estimated)" : ""}</td></tr>${p.now ? `<tr><td>Current new price</td><td>${inr(p.now)} <span class="note">${p.nowNote ? "— " + e(p.nowNote) : ""}</span></td></tr>` : ""}<tr><td>Asking price</td><td>${inr(p.ask)}</td></tr>${s ? `<tr><td>Below new</td><td class="save">${inr(s)}</td></tr>` : ""}</table></div>
-${open ? `<h3 style="margin-top:20px">Place your bid</h3><form id="f"><label>Your name<input name="name" required maxlength="80" autocomplete="name"></label><label>Phone number<input name="phone" type="tel" required minlength="8" maxlength="20" autocomplete="tel"></label><label>Email (optional)<input name="email" type="email" maxlength="120" autocomplete="email"></label><label>Your bid (₹)<input name="amount" type="number" min="1" max="9999999" required placeholder="Asking price: ${p.ask}"></label><label>Message (optional)<textarea name="message" rows="3" maxlength="500"></textarea></label><p><button class="btn" type="submit">Submit bid</button></p><p class="note">Bids are offers only. The seller will contact you to confirm, arrange inspection and agree payment directly.</p></form><div id="of"></div>` : `<div class="flag">This item is no longer available.</div>`}</div></div>
+${open ? `<h3 style="margin-top:20px">Place your bid</h3><form id="f"><label>Your name<input name="name" required maxlength="80" autocomplete="name"></label><label>Phone number<input name="phone" type="tel" required minlength="8" maxlength="20" autocomplete="tel"></label><label>Email (optional)<input name="email" type="email" maxlength="120" autocomplete="email"></label><label>Your bid (₹)<input name="amount" type="number" min="1" max="9999999" required placeholder="Asking price: ${p.ask}"></label><label>Message (optional)<textarea name="message" rows="3" maxlength="500"></textarea></label><p><button class="btn" type="submit">Submit bid</button></p><p class="note">Bids are offers only. The seller will contact you to confirm, arrange inspection and agree payment directly.</p></form><p class="note">The asking price is set by the owner, but you are welcome to submit your own offer. To arrange a viewing or inspection, call <a href="tel:8449182126">8449182126</a>.</p><div id="of"></div></form><div id="of"></div>` : `<div class="flag">This item is no longer available.</div>`}</div></div>
 <h3 style="margin-top:36px">Specifications</h3><div class="scroll"><table>${specList(p).map(r => `<tr><td>${e(r[0])}</td><td>${e(r[1])}</td></tr>`).join("") || "<tr><td>Details</td><td>To be confirmed</td></tr>"}</table></div>
 <h3 style="margin-top:28px">Details</h3><div class="scroll"><table><tr><td>Condition</td><td>Seller reports good upkeep, no scratches or known maintenance issues</td></tr><tr><td>Purchase date</td><td>${e(p.date)}</td></tr><tr><td>Warranty</td><td>${e(p.warr)}</td></tr><tr><td>Accessories &amp; packaging</td><td>${e(p.box)}</td></tr><tr><td>Reason for sale</td><td>Overseas relocation following retirement from the Indian Navy, as we begin a new professional chapter.</td></tr><tr><td>Location</td><td>New Delhi, India</td></tr><tr><td>Inspection &amp; collection</td><td>By appointment, arranged directly with the seller</td></tr></table></div></div></section>`;
   if (configured && p.hasImgs) getDoc(doc(db, "productImages", p.id)).then(sn => { const im = sn.data()?.imgs || []; if (!im.length || !$("#gm")) return; const show = i => $("#gm").innerHTML = `<img src="${im[i]}" alt="${e(p.name)}">`; show(0);
     if (im.length > 1) { $("#gt").innerHTML = im.map((x, i) => `<img src="${x}" data-i="${i}" alt="Photo ${i + 1}" style="width:64px;height:64px;object-fit:cover;cursor:pointer;border:1px solid var(--line)">`).join(""); $("#gt").onclick = ev => { if (ev.target.dataset.i) show(+ev.target.dataset.i); }; } }).catch(() => {});
   const f = $("#f"); if (f) f.onsubmit = async ev => { ev.preventDefault(); const d = Object.fromEntries(new FormData(f)), b = f.querySelector("button");
     if (!configured) { $("#of").innerHTML = `<div class="ok">Preview mode: bidding is not connected yet, so nothing was sent.</div>`; return; }
-    b.disabled = true; try { await addDoc(collection(db, "bids"), { pid: p.id, name: d.name.trim(), phone: d.phone.trim(), email: d.email.trim(), amount: Number(d.amount), message: d.message.trim(), createdAt: serverTimestamp(), status: "New" });
+    b.disabled = true; try { await addDoc(collection(db, ""), { pid: p.id, name: d.name.trim(), phone: d.phone.trim(), email: d.email.trim(), amount: Number(d.amount), message: d.message.trim(), createdAt: serverTimestamp(), status: "New" });
       f.remove(); $("#of").innerHTML = `<div class="ok"><b>Thank you, ${e(d.name.trim())}.</b> Your bid of ${inr(d.amount)} has been sent to the seller, who will contact you.</div>`; }
     catch (err) { b.disabled = false; $("#of").innerHTML = `<div class="ok">Sorry, your bid could not be sent. Please try again.</div>`; } }; }
-function how() { app.innerHTML = `<section><div class="wrap"><h2>How it works</h2><ol class="steps"><li>Browse the collection.</li><li>Select a product.</li><li>Place your bid with your name and contact number.</li><li>The seller contacts you; arrange a physical inspection.</li><li>Confirm the final price.</li><li>Complete payment directly with the seller.</li><li>Arrange collection in New Delhi.</li></ol><div class="flag">Payment and collection are agreed directly with the seller. This site does not process payments.</div></div></section>`; }
+function how() {
+  app.innerHTML = `<section><div class="wrap">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>Browse the collection.</li>
+      <li>Select a product.</li>
+      <li>Place your bid with your name and contact number.</li>
+      <li>The asking price is set by the owner, but you are welcome to make your own offer.</li>
+      <li>The seller contacts you to discuss the offer and arrange a physical inspection.</li>
+      <li>Confirm the final price.</li>
+      <li>Complete payment directly with the seller.</li>
+      <li>Arrange collection in New Delhi.</li>
+    </ol>
+    <div class="flag">For viewing, inspection or collection appointments, contact the owner at <a href="tel:8449182126">8449182126</a>. Payment and collection are agreed directly with the seller. This site does not process payments.</div>
+  </div></section>`;
+}
 function route() {
   if (configured && !DB_READY) {
     app.innerHTML = `<section><div class="wrap"><h2>THE HOME EDIT</h2><p>Loading the collection...</p></div></section>`;
